@@ -21,6 +21,28 @@ pull request. That is not what this is. This builds a product from an idea.
 
 ---
 
+## Target platform
+
+This does not change from v3. Every product the factory builds is a SaaS that runs on
+Cloudflare.
+
+- **Deployment model:** standalone Cloudflare Workers with Static Assets, always (settled
+  policy S-001). The shared SaaS base is built on it.
+- **Services available to every product:** D1, KV, R2, Durable Objects (SQLite-backed), Queues,
+  Workflows, Workers AI, the rate-limiting binding, Cron Triggers, Service Bindings, and
+  Hyperdrive when a spec names an existing Postgres.
+- **How services get chosen:** the factory knows the whole platform and picks per feature, by
+  the rules already settled. Workflows only when one step's output feeds the next. Every queue
+  consumer has a dead-letter queue. KV never holds relational truth. A product does not get a
+  Durable Object or a Workflow unless one of its features needs it.
+- **Frontend:** vanilla HTML, CSS and JS, served from the Worker's Static Assets binding
+  (S-004).
+- **Models inside a product:** the cheap, fast model for rule work; Claude for judgment (S-002).
+- **Deploys:** the Wrangler versioned path, upload → verify → promote (S-005). A run ends at a
+  preview URL.
+
+---
+
 ## What changed since v3, and why it needs a new folder
 
 | | v3 | v4 |
