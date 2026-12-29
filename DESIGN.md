@@ -2,7 +2,8 @@
 
 *Status: design. Nothing here is built yet. Written 2026-12-27 from a working session with Chris;
 updated the same day with S-007 and S-008.
-v1–v3 stay in the repo root as reference. Everything new goes in `v4/`.*
+On 2026-12-29 the previous version moved to `archive/v3/` for reference, and v4 is built in the
+repo root.*
 
 ---
 
@@ -49,7 +50,7 @@ Cloudflare.
 ## Settled-policy changes in v4
 
 Two settled positions change. Chris decided both on 2026-12-27. They are written here in the
-registry's shape and go into `v4/policy/settled.json` when that file is created. S-001, S-002,
+registry's shape and go into `policy/settled.json` when that file is created. S-001, S-002,
 S-003, S-005 and S-006 carry forward unchanged.
 
 **S-007 — The UI is React, TypeScript and Tailwind. Supersedes S-004.**
@@ -93,7 +94,7 @@ design tokens plus checks, and the components they forbid are not in the registr
 
 ---
 
-## What changed since v3, and why it needs a new folder
+## What changed since v3, and why it is a rebuild
 
 | | v3 | v4 |
 |---|---|---|
@@ -268,11 +269,11 @@ sorting principle, each idea gets one home:
 | Visual rules and navigation | **Base code** (registry components + design tokens) + **check** (no forbidden components, no off-token colors or fonts) |
 | Names and shapes agree across UI, handlers and storage | **Shared types** (S-008). The compiler does what the traceability audit did by hand |
 
-**Doctrine** is one short document, `v4/doctrine.md`. It holds the reasoning a worker needs for
+**Doctrine** is one short document, `doctrine.md`. It holds the reasoning a worker needs for
 the calls that are different in every product. It replaces the skills as reading material.
 
 Most of the old skills are written as audits ("verify", "inspect", "flag"). They move to
-`v4/review/` and become the lens for the review after a run.
+`review/` and become the lens for the review after a run.
 
 ---
 
@@ -392,21 +393,29 @@ These are not settled. Each one changes the design.
 
 ## Proposed layout
 
+v4 is built in the repo root. Only the first four entries exist today.
+
 ```
-v4/
-  DESIGN.md        this file
-  doctrine.md      the reasoning a worker needs; replaces the skills
-  base/            the shared SaaS base, with its own tests
-    server/        tenant, sessions, middleware, usage, billing, errors
-    ui/            our shadcn-compatible registry and the design tokens
-    types/         the API contract types shared by Worker and UI
-  policy/          settled.json: S-001..S-006 carried from v3, plus S-007 and S-008
-  engine/          run state, evidence, gates, deploy, reports (from v3 scripts)
-  checks/          deterministic checks, including the new tenant and schema checks
-  stages/          one short brief per stage: research, map, define, parts, spec, build
-  prove/           the prover's brief and the browser journey runner
-  review/          the audits, for after a run
+DESIGN.md        this file
+CLAUDE.md        build rules for working in this repo
+README.md        what this is and where it stands
+archive/         v3, for reference only; deleted once the carry-over is done
+doctrine.md      the reasoning a worker needs; replaces the skills
+base/            the shared SaaS base, with its own tests
+  server/        tenant, sessions, middleware, usage, billing, errors
+  ui/            our shadcn-compatible registry and the design tokens
+  types/         the API contract types shared by Worker and UI
+policy/          settled.json: S-001..S-006 carried from v3, plus S-007 and S-008
+engine/          run state, evidence, gates, deploy, reports (carried from v3 scripts)
+checks/          deterministic checks, including the new tenant and schema checks
+stages/          one short brief per stage: research, map, define, parts, spec, build
+prove/           the prover's brief and the browser journey runner
+review/          the audits, for after a run
 ```
+
+**Carrying pieces from v3.** Nothing imports from `archive/`. When v4 needs a piece (the
+evidence chain, gate synthesis, the deploy report, settled policy, the scaffold), it is copied
+into the root and adapted there, in its own commit.
 
 ## What to settle next
 
