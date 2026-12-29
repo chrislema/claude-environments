@@ -1,10 +1,12 @@
 # claude-environments
 
-A factory that builds SaaS products from an idea.
+A factory that turns an idea into a working SaaS product, and does the work on its own between
+conversations.
 
-You give it a class of app, a couple of example products, and a scope. It researches the
-market, shows you who the customers are and what they care about, and waits for you to pick who
-to serve. Then it builds the app and hands you a preview link.
+You give it a class of app, a couple of example products, and a scope. It looks around at
+competitors and what their customers say, brings back a map, and talks it through with you.
+Then it builds in rounds, fixes its own mistakes, and comes back each time it has something
+worth your look.
 
 Every product it builds runs on Cloudflare Workers.
 
@@ -12,26 +14,35 @@ Every product it builds runs on Cloudflare Workers.
 
 **Design only. Nothing is built yet.** This branch is the start of v4.
 
-- [`DESIGN.md`](DESIGN.md) is the whole design: the run, the one human stop, the two libraries,
-  the choices file, what proves an app is done, and the open questions.
-- [`CLAUDE.md`](CLAUDE.md) is the build rules for anyone, person or agent, working in this repo.
-- [`archive/`](archive/) holds the previous version (v3) for reference. Nothing imports from it.
+## Read these, in this order
+
+1. [`GOAL.md`](GOAL.md) — the fixed thing. The hill, the direction, what's off the map, and the
+   seven ways of working. One page.
+2. [`DESIGN.md`](DESIGN.md) — the working draft of how to get there. It is a first guess and it
+   says where it is thin.
+3. [`CLAUDE.md`](CLAUDE.md) — the rules for anyone, person or agent, working in this repo.
+
+For reference: [`PLATFORM.md`](PLATFORM.md) has the Cloudflare platform, the settled policy, and
+what carries over from v3.
+
+[`archive/`](archive/) holds the previous version (v3) for reference. Nothing imports from it.
 
 ## The short version
 
 1. **Seed.** One paragraph from you.
-2. **Research.** Competitors, their features, and what customers say about them.
-3. **Map.** Features against microsegments, with the comments behind each cell.
-4. **Pick.** You choose the segments. This is the only stop.
-5. **Build.** Feature definitions, journeys, parts, spec, assembly.
-6. **Proof.** The journeys run in a real browser against the running app.
-7. **Preview.** A link, and a report of what was and wasn't proven.
+2. **Look around.** Competitors, every feature they have, how they each do the common things,
+   and what customers say.
+3. **Map.** The nine things every product in this class does, the candidates for the one new
+   thing, and features against microsegments.
+4. **Conversation.** A back-and-forth over the map: who to serve, what to build now, what to
+   hold for later.
+5. **Rounds.** Build, check against the bar, fix, check again, all without you. Then a preview
+   link and a short report. Your notes start the next round.
 
-Two libraries make this work. A shared SaaS base holds what is the same in every product:
-tenancy, sessions, billing, the usage log, and a registry of UI components. A per-product
-library holds what is specific to one app. The spec names which pieces each feature is
-assembled from.
+The bar a round has to clear before it reaches you: it runs, it works in a real browser, the
+common things feel familiar, it's fast, every action traces through to the data, it's safe,
+it's clean, and it fits the goal.
 
 ## What comes next
 
-See "What to settle next" at the end of `DESIGN.md`.
+See "How we build the factory itself" at the end of `DESIGN.md`.

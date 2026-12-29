@@ -17,8 +17,9 @@ systems over magical ones, durable judgment over one-off improvisation.
 
 **This repo is the factory itself** — v4, a factory that builds SaaS products on Cloudflare
 Workers from an idea. Working here means building the machinery, not delivering a product
-with it. `DESIGN.md` is the design and the source of truth for what v4 is. **Nothing is
-built yet.** Read `DESIGN.md` before changing anything. See "Working in this repo" below.
+with it. `GOAL.md` is the fixed thing: the hill, the direction, what's off the map, and how
+Chris works. `DESIGN.md` is the working draft of how to get there. **Nothing is built yet.**
+Read both before changing anything. See "How Chris works" and "Working in this repo" below.
 
 ---
 
@@ -79,8 +80,8 @@ In this environment the rule has a name — the sorting principle. Every rule li
 exactly one mechanism:
 - the same in every product → **base code**, built once
 - deterministic and blockable → a **check** (code)
-- judgment, gradeable → a **judge with a rubric** (before the build only where `DESIGN.md`
-  says so; otherwise in the review after a run)
+- judgment, gradeable → a **judge with a rubric**, run inside a round as part of the bar
+  or in the review after. Never as a stop that waits on Chris
 - judgment, generative → the **doctrine** or a stage brief
 
 A rule encoded in two places will drift into two rules.
@@ -118,7 +119,7 @@ If you lose track, stop and restate.
 *Why:* State should be authoritative and inspectable. The system — and the work in
 progress — should always be able to answer: what is happening, what state is this in, what
 failed, what owns this truth. Avoid hidden state and memory-based authority. This is why
-a run's state lives in its run folder, not in anyone's memory.
+a product's state lives in its product folder, not in anyone's memory.
 
 ## Rule 10 — Match the codebase's conventions, even if you disagree
 Conformance > taste inside the codebase.
@@ -140,22 +141,59 @@ closed on critical concerns. Never wave a known risk through because momentum fe
 
 ---
 
+## How Chris works
+
+These come from `GOAL.md`. They apply to building the factory and to everything the factory
+builds. Where one of them pulls against a rule above, this section wins.
+
+- **The goal is fixed. The spec is a guess.** Hold to `GOAL.md`. Treat any spec, including
+  `DESIGN.md`, as a first guess that rounds correct. Do not ask for a bigger spec before
+  starting, and do not write one.
+- **Thin spots are questions, not instructions.** When an input is detailed in one place and
+  brushed over in another, do not build on the brushed-over part as if it were decided. Look
+  it up first. If it is a convention, decide it and record it. If it is Chris's call, bring
+  it back as a question. Never fill it with a confident guess.
+- **Test everything against the goal.** If a request or a result sticks out from it, say so
+  and ask "are you sure you want this?" Do not quietly drop it and do not quietly build it.
+- **Look around before deciding.** Study what exists before proposing what to build.
+- **Nine and one.** Match convention on the things everyone does. Do not invent there. Spend
+  judgment on the one thing that is new.
+- **Work in rounds.** Something small and real to look at beats something complete.
+- **WORK INDEPENDENTLY. Chris does not babysit.** This is the chief aim. He gives enough to
+  run. Do not ask him to approve steps. Do not show him work in progress. Do not send him a
+  question the work could answer itself. Between conversations: fix, clean up, improve, speed
+  up, check that everything traces through, and re-prove after every fix.
+- **Come back when you're proud of it.** That means it clears the bar in `DESIGN.md`, or you
+  say plainly which parts do not. His notes should be about the story. If he finds a bug or a
+  slow page, that is a gap in the factory: fix it with a check, not with a promise.
+- **Stop only for what you cannot do alone.** A missing secret or account. Spending past what
+  was approved. Anything that cannot be undone. Park that piece, say why, and keep going on
+  the rest.
+
+*Rule 1 says "if uncertain, ask rather than guess." Read it through this section: uncertain
+about a convention, look it up and record the choice; uncertain about something only Chris
+can decide, hold the question for the next conversation and keep working.*
+
+---
+
 ## Working in this repo
 
-- **`DESIGN.md` is the source of truth.** If code and the design disagree, stop and surface
-  it (Rule 6). Change the design on purpose, in its own commit, or change the code.
+- **`GOAL.md` is fixed. `DESIGN.md` is a working draft.** If work and the goal disagree, stop
+  and surface it (Rule 6). If work and the design disagree, fix whichever is wrong and say
+  which. The goal changes only on purpose, after Chris says so, in its own commit.
 - **`archive/` is reference only.** It holds v3. Read it to see how something was solved.
   Never import from it. When v4 needs a piece, copy it into the root and adapt it there, in
   its own commit. Do not copy v3's shape: the role hand-offs, the real-time judging of each
   document, the per-task file boundaries and the vanilla-JS default are what v4 left behind.
-- **Settled policy is not re-argued.** S-001, S-002, S-003, S-005 and S-006 carry forward.
+- **Settled policy is not re-argued.** It is written out in `PLATFORM.md`. S-001, S-002, S-003,
+  S-005 and S-006 carry forward.
   S-007 (the UI is React, TypeScript and Tailwind) supersedes S-004. S-008 makes TypeScript
   the default. A settled position changes only through a new superseding entry.
 - **The engine never learns a product's nouns.** The shared base may know "SaaS": tenant,
   member, plan, usage. It never knows a product's routes, tables or names. Those live in the
   product's own library and spec.
 - **Records are written, not gated.** Every decision goes into the choices file when it is
-  made. Nothing waits on it. It is reviewed after the run.
+  made. Nothing waits on it. It is reviewed after the round.
 - **Lock what cannot be undone.** Production deploys, secrets, spending, and migrations
   against a remote database. File writes in a git workspace are not in that list.
 - **Test gates: none yet.** v3's gates live in `archive/v3/` and apply only there. When v4

@@ -1,178 +1,282 @@
-# v4 — The SaaS Factory
+# v4 — The SaaS Factory: working design
 
-*Status: design. Nothing here is built yet. Written 2026-12-27 from a working session with Chris;
-updated the same day with S-007 and S-008.
-On 2026-12-29 the previous version moved to `archive/v3/` for reference, and v4 is built in the
-repo root.*
+*This is a working draft, not a contract. `GOAL.md` is the fixed thing. This document is the
+current best guess at how to reach it, and it gets corrected as we build. Where it is thin, it
+says so (see "Where this design is thin").*
+
+*Nothing here is built yet. First written 2026-12-27. Rewritten 2026-12-29 around how Chris
+works: a fixed goal, a conversation over the research, rounds, and independent work.*
 
 ---
 
 ## What this is
 
-v3 is a delivery engine. You hand it a vision and a spec, and it builds a Cloudflare Worker.
+A factory that builds SaaS products from an idea.
 
-v4 is a factory. You hand it an idea, like "something like Kayak or Expedia, but only for
-comparing flight prices." It researches the market, shows you who the customers are and what
-they care about, waits for you to pick who to serve, and then builds the app.
+Chris hands it an idea, like "something like Kayak or Expedia, but only for comparing flight
+prices." It looks around: competitors, their features, their screens, what customers say. It
+brings back a map and talks it through with him. Then it builds in rounds, fixes its own
+mistakes between rounds, and comes back each time it has something worth his look.
 
-You show up once, to pick. Everything before that is legwork. Everything after that runs to a
-working app on a preview link.
-
-Most agent tooling today works on small jobs: find the open ticket, fix the one feature, open a
-pull request. That is not what this is. This builds a product from an idea.
+Most agent tooling works on small jobs: find the open ticket, fix the one feature, open a pull
+request. This builds a product.
 
 ---
 
-## Target platform
+## How it runs
 
-This does not change from v3. Every product the factory builds is a SaaS that runs on
-Cloudflare.
+```
+Seed ──► Goal page ──► Look around ──► Map ──► Conversation
+                                                    │
+                        ┌───────────────────────────┘
+                        ▼
+                  ┌── A round ─────────────────────────────────────┐
+                  │  draft the spec  ►  build  ►  check against    │
+                  │  the bar  ►  fix what failed  ►  check again   │
+                  │        (repeats on its own until it clears)    │
+                  └───────────────────────┬────────────────────────┘
+                                          ▼
+                              Round report + preview link
+                                          │
+                                   Chris's notes ──► next round
+```
 
-- **Deployment model:** standalone Cloudflare Workers with Static Assets, always (settled
-  policy S-001). The shared SaaS base is built on it.
-- **Services available to every product:** D1, KV, R2, Durable Objects (SQLite-backed), Queues,
-  Workflows, Workers AI, the rate-limiting binding, Cron Triggers, Service Bindings, and
-  Hyperdrive when a spec names an existing Postgres.
-- **How services get chosen:** the factory knows the whole platform and picks per feature, by
-  the rules already settled. Workflows only when one step's output feeds the next. Every queue
-  consumer has a dead-letter queue. KV never holds relational truth. A product does not get a
-  Durable Object or a Workflow unless one of its features needs it.
-- **Frontend:** React, TypeScript and Tailwind, built with Vite and the Cloudflare Vite plugin,
-  and served as a single-page app from the Worker's Static Assets binding (S-007, which
-  supersedes S-004). Pages React handles never invoke the Worker.
-- **Language:** TypeScript everywhere, Worker and UI, with types shared between them (S-008).
-- **Models inside a product:** the cheap, fast model for rule work; Claude for judgment (S-002).
-- **Deploys:** the Wrangler versioned path, upload → verify → promote (S-005). A run ends at a
-  preview URL.
+There are two loops.
 
----
+- **The inner loop runs without Chris.** Build, check against the bar, fix, check again. It
+  ends when the bar is cleared, or when it honestly can't be.
+- **The outer loop is the rounds.** Chris looks at what came out and gives notes. The next
+  round starts from those notes.
 
-## Settled-policy changes in v4
+**Where Chris is involved:**
 
-Two settled positions change. Chris decided both on 2026-12-27. They are written here in the
-registry's shape and go into `policy/settled.json` when that file is created. S-001, S-002,
-S-003, S-005 and S-006 carry forward unchanged.
+1. The seed.
+2. The conversation over the map.
+3. A look at each round's result.
 
-**S-007 — The UI is React, TypeScript and Tailwind. Supersedes S-004.**
+**Where he is not:** everything else. No step waits for approval. He does not read the spec. He
+does not review code.
 
-- *Statement:* Every product's UI is a React single-page app written in TypeScript and styled
-  with Tailwind, built with Vite and the Cloudflare Vite plugin, and served from the Worker's
-  Static Assets binding. Components follow the shadcn model: they are installed as source code
-  the project owns, from a registry. No full-stack React framework. The Worker stays exactly as
-  the architecture describes it: routes, the two middleware layers, and services.
-- *Superseded position (S-004):* vanilla HTML, CSS and JS, no frameworks, no build step, no
-  client libraries.
-- *Rationale:* v3 optimized for code a person could read in ten minutes. v4 optimizes for parts
-  an agent can assemble correctly.
-  - Each part gets a typed contract, so a feature wired to a part the wrong way fails the
-    compiler before anything runs.
-  - Agents are most fluent in this stack, and the tooling built for agents targets it. The
-    official shadcn MCP server lets an agent search and install from any compatible registry,
-    including a private one.
-  - The registry model matches the two libraries: the shared UI base is our own registry, and
-    graduating a part means publishing it there.
-  - Cloudflare supports it directly through its Vite plugin.
-- *Why no full-stack framework:* frameworks that put server logic inside components blur the
-  line between UI and server. The doctrine depends on that line.
-- *Costs accepted:* a build step in every run; dependency upkeep; code that is checked more than
-  it is read.
-
-**S-008 — TypeScript is the default. Supersedes the v3 default of vanilla JS.**
-
-- *Statement:* Worker code and UI code are TypeScript. The API's request and response types are
-  defined once and imported by both sides. Worker `Env` types are generated by `wrangler types`,
-  never hand-written.
-- *Superseded position:* vanilla JS by default, TypeScript only when a source document asked for
-  it.
-- *Rationale:* shared types end contract drift between layers. The mismatches the traceability
-  audit hunts for (wrong field names, wrong argument counts, fields lost on the way back) stop
-  compiling.
-
-**What does not change:** the visual rules (S-006). One font family from the approved list, no
-gradients, no modals, no grey text, the two-tier navigation and the header. In v4 they become
-design tokens plus checks, and the components they forbid are not in the registry.
+*This replaces the 2026-12-27 design, which had one stop (the pick) and then a single run to the
+end. What stays true from that version: he does not review the spec and nothing in the build
+asks him for permission.*
 
 ---
 
-## What changed since v3, and why it is a rebuild
+## The goal page
 
-| | v3 | v4 |
+Each product gets a short goal page, the same shape as `GOAL.md` in this repo.
+
+- **The hill.** What this product is for, in a sentence or two.
+- **On the map.** The class of app, the scope, who it serves (filled in after the conversation).
+- **Off the map.** What it is not. In the flights example: no hotels, no rentals.
+
+The factory drafts it from the seed. It gets settled in the conversation. After that it is the
+fixed thing for the product, and it changes only on purpose, after Chris says so.
+
+**Everything gets tested against it.** A feature, a choice, a note from a round. When something
+doesn't fit, the factory does not quietly drop it and does not quietly build it. It lists it
+under "this sticks out" in the next round report, with the question: are you sure you want
+this?
+
+**The spec is not the fixed thing.** It is a working draft the factory writes for itself and
+rewrites every round. Chris never has to read it.
+
+---
+
+## Thin spots are questions
+
+Any input can be detailed in one place and brushed over in another: the seed, Chris's notes in
+the conversation, his notes on a round. The brushed-over part is not an instruction. It means
+that part hasn't been thought through yet.
+
+So before building on any input, the factory sorts what it was given:
+
+- **Thick:** enough detail to build from.
+- **Thin:** mentioned, but not enough to build from.
+- **Missing:** something a product of this kind needs that nobody mentioned.
+
+It knows what "a product of this kind needs" from the research. The feature inventory across
+competitors is the checklist.
+
+For anything thin or missing, in this order:
+
+1. **Look it up.** Most gaps are answered by how everyone else already does it.
+2. **If it's one of the nine, decide and write it down.** The convention is the answer. It goes
+   in the choices file and nobody is asked.
+3. **If it's part of the one, or it's Chris's call** (money, access, who the product is for),
+   hold it as a question for the next conversation or round report.
+
+What it never does is fill a thin spot with a confident guess and build on it.
+
+The same rule applies to the factory's own draft spec. Where the draft is thin, it says so in
+the round report.
+
+---
+
+## Look around
+
+Nobody can write the right feature list from memory. So every product starts by studying what
+exists. This is where the nine come from.
+
+The research produces four things. Every finding keeps its source.
+
+1. **Competitors.** The ones named in the seed, plus the ones the research finds.
+2. **A feature inventory.** Every feature each competitor has, itemized, with screenshots where
+   we can get them.
+3. **Conventions.** For each thing they all do, *how* they do it: the steps, the layout, the
+   words on the buttons. In the flights example: where the search box sits, how results are
+   sorted, how a price is shown.
+4. **What customers say.** Comments from Reddit, review sites and wherever else they talk,
+   sorted into microsegments. What each group likes, what they complain about, and what they
+   keep asking for that nobody gives them.
+
+---
+
+## The map
+
+The map is what Chris reacts to. It is the most important thing the factory makes, because the
+conversation happens over it. It has two jobs.
+
+**Job one: the nine.** The features every product in this class has, each with its convention.
+These are not up for invention. The factory will match them, and the map shows what it plans to
+match.
+
+**Job two: the one.** Candidates for the new thing. These come out of the complaints and the
+gaps: what a microsegment keeps asking for and nobody delivers. This is where Chris's judgment
+goes.
+
+The map also shows:
+
+- **The segments.** Who they are, in plain words, with real quotes and where each came from.
+- **The grid.** Segments down the side, features across the top. Each cell says how that
+  segment feels about that feature and links to the comments behind it.
+- **What each choice costs.** If serving a segment means buying a data feed or paying for an
+  API, the map says so with options and prices. In the flights example, serving bargain hunters
+  means paying for a fare data source.
+- **What we couldn't find out.** Gaps are shown, not smoothed over.
+
+---
+
+## The conversation
+
+Not a single yes or no. A back-and-forth over the map.
+
+**What gets worked out:**
+
+- Which microsegments this product serves first.
+- Which features matter to them, and so which to build now.
+- Which features go on the later list (the backlog), and why.
+- What the one is.
+- Any spending or access the choices need.
+- The goal page, settled.
+
+**The factory's part in it** is to bring options, show the evidence, and push back. If a choice
+doesn't fit the goal, it says so. If Chris describes how he's thinking about something and that
+makes two backlog features more important, it says that too.
+
+Everything decided here is written down. From this point the factory has enough to run.
+
+---
+
+## Rounds
+
+A round is: draft the spec, build, clear the bar, bring it back.
+
+**What Chris gives back** is notes on what he saw:
+
+- "That's not what I meant."
+- "You're missing this."
+- "I like this."
+- "Here's how I'm thinking about this part."
+
+**What the factory does with them:**
+
+- Rewrites the draft spec.
+- Pulls features forward from the backlog when a note calls for it, and proposes others the
+  note makes more important.
+- Sorts each note as thick or thin, the same as any input.
+- Tests each note against the goal page. A note that changes the goal is fine, but it is named
+  as a goal change and the goal page is updated on purpose.
+
+Then the next round runs.
+
+**The first round should be small.** Something real to look at beats something complete. Notes
+are easy to give once there is a thing on the screen.
+
+---
+
+## Working independently
+
+**This is the chief aim of the whole design.** Chris gives enough to run. He does not babysit.
+
+Between the conversation and a round report, and between one round's notes and the next report,
+the factory works alone. On its own it:
+
+- Fixes what's broken.
+- Cleans up what it wrote.
+- Speeds up what's slow.
+- Checks that every button and form traces through to the data and back.
+- Checks security.
+- Re-runs the proof after every fix.
+
+It does not ask Chris about any of this, and it does not show him work in progress.
+
+**The only things that stop it:**
+
+- A secret or an account it needs doesn't exist.
+- It would have to spend more than was approved in the conversation.
+- It needs an npm package that isn't on the allowed list.
+
+Then it parks that piece, says why, and keeps going on everything else it can.
+
+**When it can't clear the bar.** The inner loop is bounded. If the same thing keeps failing, the
+factory stops trying the same fix and brings the round back with a plain account: what clears,
+what doesn't, what it tried. It does not loop forever, and it does not dress up a miss as a
+finish.
+
+---
+
+## The bar
+
+"Proud of it" has to mean something Chris doesn't have to check. This is the list. A round does
+not reach him until it clears, or until the factory says plainly which items it could not
+clear.
+
+| | What it means | How it's checked |
 |---|---|---|
-| Starts from | A vision and a spec you wrote | An idea, a couple of examples, a scope |
-| Who decides what to build | You, before the run | Research proposes, you pick, the factory writes the spec |
-| Who builds | Six roles handing work to each other | One worker that owns the whole build |
-| Written records | Judged in real time as gates | Written at the time, reviewed after the run |
-| SaaS architecture thinking | 17 skills a worker re-reads each run | Built once as code, plus checks, plus one short doctrine |
-| UI | Vanilla HTML, CSS and JS, no build step | React, TypeScript and Tailwind, built with Vite |
-| Language | Vanilla JS by default | TypeScript everywhere, types shared by Worker and UI |
-| Proof | HTTP probes | HTTP probes and journeys in a real browser |
-| Human stops | Plan problems, stuck tasks, production approval | One: the pick |
+| **It runs** | Installs, type-checks, builds, migrates and boots | Code. The evidence chain, with four statuses and nothing inferred |
+| **It works** | Every feature in the round does what its definition says | Code. Journeys run in a real browser against the running app |
+| **It's familiar** | The nine work the way the research says everyone's do | Judged, against the convention records and screenshots |
+| **It's fast** | Pages and API calls come in under a set budget | Code. *The budget numbers are not set yet* |
+| **It traces** | Every action goes from the screen through the handler to the data and back, with names and shapes that agree | Code first (shared types won't compile otherwise), then the traceability audit |
+| **It's safe** | Tenants can't see each other's data; auth and secrets are handled right | Code (tenant checks) plus the security audit |
+| **It's clean** | No dead code, no leftover scaffolding, the base untouched | Code |
+| **It fits the goal** | Nothing in the round sticks out from the goal page, or what does is listed | Judged |
 
-v3 was written in July 2026 for Sonnet-class builders, and it says so. The roles, the hand-offs
-and the real-time judging of each document were there to keep weaker models from drifting.
-Models today can hold a whole build. So the method gets looser. The facts do not.
+**The test of the bar itself.** When a round comes back, Chris's notes should be about the
+story: this doesn't fit, a part is missing. If he finds a bug, a slow page, or a button that
+goes nowhere, that is a gap in the factory. The fix is a new check or a tighter one, so the
+same kind of miss can't reach him again. It is never "try harder next time."
 
-**What carries over from v3 unchanged:**
-
-- Facts are computed, judgments are judged.
-- No model sits between a check running and the file a gate reads.
-- Evidence is executed. Every item is `executed_pass`, `executed_fail`, `not_executed`, or
-  `not_applicable` with a reason. Nothing is ever inferred as passing.
-- Settled policy is versioned data (`policy/settled.json`), changed only by a superseding entry.
-- The engine never learns a product's nouns.
-- Deploys are versioned, with the rollback recorded before promotion.
-- The engine doctrine: cheap proof first, and when the tempting fix is more prompt pressure,
-  move the rule into a check instead.
+**Who checks.** The builder does not grade its own work. A separate prover writes the journeys
+from the feature definitions without seeing the code, and can be a different model. The audits
+are run by a reviewer that didn't write the code either.
 
 ---
 
-## The run
+## The round report
 
-| # | Stage | Done by | Produces |
-|---|---|---|---|
-| 0 | **Seed** | You | One paragraph: class of app, example products, scope |
-| 1 | **Research** | Many workers in parallel | Competitors found, sites and pricing read, screenshots, customer comments. Every finding keeps its source |
-| 2 | **Map** | Model, checked by code | Features, microsegments, and how each segment feels about each feature |
-| 3 | **Pick** | **You** | Which segments to serve. The only stop |
-| 4 | **Definitions** | Model | For each chosen feature: what it is, and what "delivered" means |
-| 5 | **Journeys** | A separate prover | The steps a real user takes, written before any code exists |
-| 6 | **Parts** | Builder | The product library: components, screens, interfaces, product logic |
-| 7 | **Spec** | Builder, gap-checked by code | Each feature written as an assembly of base pieces and product parts |
-| 8 | **Build** | Builder | The app |
-| 9 | **Proof** | Code | The evidence chain and the journeys, run against the live app |
-| 10 | **Preview** | Code | A link you can click, and a report of what was and wasn't proven |
+What Chris gets at the end of a round. Short, and written for a story-level look.
 
-After stage 10 there is a run review. It is not part of the run and nothing waits on it.
-
----
-
-## The one stop
-
-Because nothing is reviewed after the pick, the pick has to carry everything that is yours to
-decide. So the map is the most important thing the factory makes. It has to show:
-
-1. **The segments.** Who they are, in plain words, with real quotes from real people and where
-   each quote came from.
-2. **The features.** What each competitor has, with screenshots where we could get them.
-3. **The grid.** Segments down the side, features across the top. Each cell says how that
-   segment feels about that feature, and links to the comments behind it.
-4. **What each choice costs.** If serving a segment means buying a data feed, opening an account
-   with a third party, or paying for an API, the map says so with options and prices. In the
-   flights example, picking the bargain-hunter segment means paying for a fare data source.
-5. **What we couldn't find out.** Gaps are shown, not smoothed over.
-
-You pick segments. The features that matter to those segments fall out of the grid. You can
-strike one or add one. Any spending or access the choice needs is approved right there.
-
-Then it goes. The spec is not shown to you before the build.
-
-**The only things that can stop a run after the pick:**
-
-- A secret or account the run needs does not exist.
-- The run would spend more than you approved at the pick.
-
-In those cases the run parks and says why. It does not guess, and it does not ask about anything
-else. Every other decision gets made and written down.
+1. **The preview link.**
+2. **What's in this round.** The features, in plain words.
+3. **What I fixed on my own.** A count and a one-line summary, so he can see the loop closed
+   without reading the details.
+4. **What sticks out.** Anything that doesn't fit the goal page, with "are you sure?"
+5. **Questions.** Thin spots the research couldn't answer and that are his to decide.
+6. **Suggested moves.** Backlog features the factory thinks should come forward, and why.
+7. **What didn't clear the bar,** if anything, stated plainly.
 
 ---
 
@@ -201,16 +305,17 @@ Architecture and infrastructure. The parts that are the same in every SaaS:
 
 Rules for the base:
 
-- A worker can use it but cannot edit it during a run.
+- A worker can use it but cannot edit it during a round.
 - It carries its own tests. A product never re-proves the base.
-- It changes only between runs, on purpose, with a version.
+- It changes only between products, on purpose, with a version.
 - Nothing goes into it on a guess (see graduation below).
-- A product may only add an npm package that is on the allowed list. Adding one that is not
-  parks the run. Adding one that is gets written to the choices file.
+
+The base is a large part of the nine. Sign-up, sign-in, billing, settings and the app shell are
+things every SaaS does, and a product gets them already matched to convention.
 
 ### The product library — built per project
 
-Everything specific to this one product, built as parts **before** the spec is written:
+Everything specific to this one product, built as parts:
 
 - The screens and UI components, as typed React components composed from the registry's
   primitives. The factory does not rebuild a button or a table. It builds the fare card out of
@@ -223,181 +328,149 @@ and the comparison logic.
 
 Rules for the product library:
 
-- It is built after the pick, because the chosen segments and features decide what is needed.
-- Competitor screenshots are the reference for what a part must **do**. We take the function,
-  not the look. The look comes from the shared visual rules.
+- It starts after the conversation, because the chosen segments and features decide what is
+  needed. It grows each round.
+- The convention records and competitor screenshots are the reference for what a part must
+  **do**. We take the function, not the look. The look comes from the shared visual rules.
 - Each part is shown on its own page with its states (loading, empty, error, full), so it can be
   checked alone and looked at later.
-- Product parts live in the product's own repo as source. They are not published anywhere
-  unless they graduate.
+- Product parts live in the product's own repo as source.
 
 ### Graduation
 
 When a second product needs a part the first one built, it moves into the base. For a UI part
 that means publishing it to the registry. That is the only way the base grows.
 
-### The spec is an assembly
+### The draft spec is an assembly
 
-With both libraries in place, the spec has a simple job. For each feature it names the base
-pieces and the product parts it is assembled from. If a feature needs something neither library
-has, code catches that when the spec is written, not halfway through the build.
+With both libraries in place, the draft spec has a simple job. For each feature in the round it
+names the base pieces and the product parts it is assembled from. If a feature needs something
+neither library has, code catches that when the draft is written, not halfway through the
+build.
 
-Types do the second half of that job. Once the build starts, a feature wired to a part the
-wrong way does not compile. That is a deterministic gate that costs nothing to run.
-
----
-
-## Where the v3 architecture thinking goes
-
-The 17 skills in v3 hold a real position on how a SaaS should be built. That thinking is the
-asset. The form, 17 procedure files each tagged to a role, is what aged. Using the repo's own
-sorting principle, each idea gets one home:
-
-| Thinking | v4 home |
-|---|---|
-| Verify identity once at entry; check permission at the capability boundary; logic assumes permission | **Base code** (middleware) + **check** (no auth calls inside services) |
-| Root layer does session and context; API layer does subscription, usage, limits | **Base code** |
-| Handlers only extract, call, log usage, return | **Base code** (the handler wrapper) + **check** |
-| Company as tenant root; every tenant table scoped | **Base code** (schema) + **check** (every product table has the tenant key and every query filters on it) |
-| UUID text keys, CHECK-constrained statuses, timestamps, indexed foreign keys, soft delete | **Check** on every migration |
-| Billing in its own table; signature first; idempotent webhooks; explicit status mapping | **Base code** |
-| Database is the truth; caches are derived; invalidate on write | **Doctrine** + **check** where provable |
-| Logic throws, boundaries catch, recovery is separate; stuck instead of guessing | **Base code** (boundary handler) + **doctrine** |
-| Denials carry usage, limit, reset date, upgrade path | **Base code** (rich-error helper) |
-| Workflows only for real dependency chains; queues always have a dead-letter queue | **Doctrine** (the choice) + **check** (the DLQ) |
-| Cheap model for rule work, Claude for judgment | **Settled policy** (S-002, already there) |
-| Visual rules and navigation | **Base code** (registry components + design tokens) + **check** (no forbidden components, no off-token colors or fonts) |
-| Names and shapes agree across UI, handlers and storage | **Shared types** (S-008). The compiler does what the traceability audit did by hand |
-
-**Doctrine** is one short document, `doctrine.md`. It holds the reasoning a worker needs for
-the calls that are different in every product. It replaces the skills as reading material.
-
-Most of the old skills are written as audits ("verify", "inspect", "flag"). They move to
-`review/` and become the lens for the review after a run.
+Types do the second half of that job. A feature wired to a part the wrong way does not compile.
 
 ---
 
-## Records: decisions made and written down
+## Records
 
-The paperwork in v3 had a good purpose that got tangled up with a bad one. The good purpose:
-look back at a run and see what could be improved. The bad one: stop the run to grade each
-document. v4 keeps the first and drops the second.
+The paperwork in v3 had a good purpose tangled up with a bad one. The good one: look back and
+see what could be improved. The bad one: stop the work to grade each document. v4 keeps the
+first and drops the second.
 
-**The choices file.** Every decision made during a run is written down when it is made, by
-whoever made it. Nothing waits on it. It uses the shape v3 already has for a decision log, with
-three additions:
+**The choices file.** Every decision the factory makes is written down when it is made. Nothing
+waits on it. This is what lets it decide the nine without asking, and still be accountable.
 
 ```
 id            C-014
-stage         definitions
+stage         round 2
 topic         How "price alert" is delivered
 why_it_matters  Segment "deal watchers" named this as their main reason to switch
 options       [email only, email + in-app, in-app only]
 chosen        email + in-app
-sources       [reddit:t3_abc123, screenshot:kayak-alerts-02]     <- added
-affects       [feature:price-alerts, part:alert-form, journey:J-07] <- added
-made_by       builder                                            <- added
+basis         convention (4 of 5 competitors do both)
+sources       [reddit:t3_abc123, screenshot:kayak-alerts-02]
+affects       [feature:price-alerts, part:alert-form, journey:J-07]
+made_by       builder
 ```
 
-It covers the front half too: why these competitors, why the segments were cut this way, why a
-comment was read as positive or negative.
+`basis` says why the factory was allowed to decide it alone: a convention, a settled policy,
+the goal page, or something Chris said. `affects` lets you walk back from a failed journey to
+the feature, to the choice, to the source.
 
-**Why `affects` matters.** When a journey fails or the app comes out wrong, you can walk back:
-failed journey → feature → the choices behind it → the sources behind those. That is what makes a
-run reviewable.
+**The product folder.** One folder holds everything about a product: the goal page, the
+sources, the map, what was decided in the conversation, the backlog, and one folder per round
+with its draft spec, journeys, choices, evidence and report.
 
-**The run folder.** One folder holds the whole run and nothing else does: seed, sources, map,
-pick, definitions, journeys, parts list, spec, choices, evidence, deploy report. A run can be
-rebuilt from that folder alone.
-
-**The review after.** After each run: what went wrong, and was it a choice or a gap in the
-factory? A factory gap gets fixed in the base, a check, or the doctrine, never by adding
-pressure to a prompt. The run journal from v3 continues.
-
----
-
-## What proves the app is done
-
-1. **Every chosen feature has at least one journey.** A journey is the steps a real user takes
-   and what they should see.
-2. **The prover never sees the code.** It writes journeys from the feature definitions, before
-   the build. The builder cannot grade its own work. The prover can be a different model.
-3. **Each journey traces back.** Journey → definition → segment → the comments and screenshots
-   it came from.
-4. **The evidence chain runs.** Install, typecheck, build, tests, config checks, dry-run deploy,
-   local migrations, boot the app, run the probes. Same four statuses as v3. A type error or a
-   failed build is `executed_fail`, and nothing after it runs.
-5. **The journeys run in a real browser** against the running app. This is new in v4.
-6. **The base tests still pass, untouched**, and the tenant checks pass on the product's tables.
-7. **The gate fails closed.** A feature with no executed proof is reported as not proven.
-
-"Done" is a preview link plus a report that lists every feature as proven, failed, or not
-proven, with the reason. Pointing a real domain at it is a separate, deliberate act.
+**The review after.** After a round, and after a product: what went wrong, and was it a choice
+or a gap in the factory? A factory gap gets fixed in the base, a check, or the doctrine. Never
+by adding pressure to a prompt.
 
 ---
 
 ## Who does the work
 
-No assembly line of roles. Three separations are kept, each because it buys independence:
+No assembly line of roles. Four separations are kept, each because it buys independence:
 
 - **Researchers** work in parallel and never build.
-- **The builder** owns parts, spec and build as one job, start to finish.
-- **The prover** writes journeys and never sees code.
+- **The builder** owns parts, draft spec and build as one job, and does its own fixing.
+- **The prover** writes journeys from the definitions and never sees code.
+- **The reviewer** runs the traceability, performance and security audits on code it didn't
+  write.
 
-Code runs the evidence, the gates, the deploy and the reports.
+Code runs the evidence, the checks, the deploy and the reports.
 
 **What the builder may touch:** anything in the product's repo except the base and the journeys.
-File writes inside a git workspace can be undone, so they are not locked down task by task the
-way v3 did it.
 
 **What stays locked:** production deploys, secrets, spending, and migrations against a remote
-database. Those cannot be undone.
+database. Those cannot be undone. A round ends at a preview link. Pointing a real domain at it
+is a separate, deliberate act.
 
 ---
 
-## What v4 leaves behind
+## Platform and settled policy
 
-- Roles as a chain of hand-offs (planner → architect → engineer → designer → tester → deployer)
-- Judging each document in real time. The rubrics become tools for the review after a run. The
-  one exception: whether the journeys cover the features is still judged before the build.
-- Per-task file boundaries
-- The 17 skills as procedures a worker reads
-- Proof by HTTP probe only
-- The spec as something you write and hand in
-- Vanilla HTML, CSS and JS with no build step (S-004, superseded by S-007)
-- Vanilla JS as the default language (superseded by S-008)
+Every product is a SaaS on Cloudflare Workers with a React, TypeScript and Tailwind UI. The
+platform, the settled policy (including S-007 and S-008), what carries over from v3 and where
+its architecture thinking goes are all in [`PLATFORM.md`](PLATFORM.md). Those parts are decided
+and don't change round to round.
 
 ---
 
-## Open questions
+## Where this design is thin
 
-These are not settled. Each one changes the design.
+This document follows its own rule. These parts are brushed over. Each is a question, not a
+decision, and nothing should be built on them as if they were settled.
 
-1. **Research access.** Signing up for competitor products needs an identity and someone to
-   create the accounts. Some sites block automated reading. Reddit and review sites are easy to
-   read. Facebook groups mostly are not.
-2. **How segments are cut.** The method needs to be fixed so two runs on the same market come
-   out close to each other. Chris already has a segment method (goal pyramid, pain pyramid,
-   four forces, hiring moments). Proposed: use it.
-3. **The database after first release.** Code can be rebuilt. Customer data cannot. Schema has
-   to come from the features in a repeatable way, with migrations kept as a history.
-4. **How big the base is on day one.** Proposed: only what the v3 skills already settle, and
-   nothing more.
-5. **Where it runs.** v3 is a Claude Code plugin. v4 might be one too, or might not.
-6. **Budget per run.** Time and money limits, and what happens when one is hit.
-7. **The first product to run through it.**
-8. **How the registry is served.** A private shadcn-compatible registry needs a home: files in
-   this repo, or a small Worker of its own.
+**Thin, and it blocks the first real round:**
+
+1. **How research gets access.** Signing up for competitor products needs an identity and
+   someone to create the accounts. Some sites block automated reading. Reddit and review sites
+   are easy. Facebook groups mostly are not.
+2. **How segments are cut.** Two runs on the same market should come out close. Chris has a
+   segment method (goal pyramid, pain pyramid, four forces, hiring moments). Proposed: use it.
+3. **Where the factory runs.** v3 was a Claude Code plugin. v4 has long independent stretches,
+   which may need something else.
+4. **How long it works alone.** The time and money limit on an inner loop, and how many tries
+   before it brings back a miss.
+
+**Thin, and it matters by the second or third round:**
+
+5. **What "fast" means in numbers.** The bar needs a budget. None is set.
+6. **How "familiar" is judged.** Comparing our version of a feature to a convention record is a
+   judgment call. The rubric doesn't exist.
+7. **How thin spots get detected reliably.** The method above is a sketch.
+8. **The database across rounds.** Code can be rebuilt each round. Data can't once there are
+   real users. Schema has to change through migrations that are kept as a history.
+9. **How notes on a round get captured.** Typed, spoken, or marked on the screen.
+
+**Thin, and it can wait:**
+
+10. **How big the base is on day one.** Proposed: only what the v3 skills already settle.
+11. **Where the private registry is served from.**
+12. **The first product to run through it.**
 
 ---
 
-## Proposed layout
+## How we build the factory itself
 
-v4 is built in the repo root. Only the first four entries exist today.
+The same way: `GOAL.md`, this working draft, and rounds. Not a build spec with phases followed
+by a long build.
+
+**Proposed first round** (a proposal, to talk through): take one real idea and do "look around
+→ map → conversation" with the tools we already have, before writing factory code. The map is
+the thing Chris reacts to, so it is the fastest way to find out what the factory actually has to
+make. What that round teaches decides what gets built first.
+
+### Layout
+
+A guess. Only the first six entries exist today.
 
 ```
-DESIGN.md        this file
-CLAUDE.md        build rules for working in this repo
+GOAL.md          the fixed thing
+DESIGN.md        this working draft
+PLATFORM.md      the platform, settled policy, and what carries from v3
+CLAUDE.md        rules for working in this repo
 README.md        what this is and where it stands
 archive/         v3, for reference only; deleted once the carry-over is done
 doctrine.md      the reasoning a worker needs; replaces the skills
@@ -405,21 +478,13 @@ base/            the shared SaaS base, with its own tests
   server/        tenant, sessions, middleware, usage, billing, errors
   ui/            our shadcn-compatible registry and the design tokens
   types/         the API contract types shared by Worker and UI
-policy/          settled.json: S-001..S-006 carried from v3, plus S-007 and S-008
-engine/          run state, evidence, gates, deploy, reports (carried from v3 scripts)
-checks/          deterministic checks, including the new tenant and schema checks
-stages/          one short brief per stage: research, map, define, parts, spec, build
+policy/          settled.json
+engine/          product and round state, evidence, checks, deploy, reports
+stages/          one short brief per stage: look around, map, define, build
 prove/           the prover's brief and the browser journey runner
-review/          the audits, for after a run
+review/          the audits
 ```
 
 **Carrying pieces from v3.** Nothing imports from `archive/`. When v4 needs a piece (the
-evidence chain, gate synthesis, the deploy report, settled policy, the scaffold), it is copied
-into the root and adapted there, in its own commit.
-
-## What to settle next
-
-1. The format of the map. Everything before the pick exists to fill it, and everything after
-   reads from it.
-2. Open questions 5 and 7.
-3. Pulling the base out of the v3 skills.
+evidence chain, the deploy report, settled policy, the scaffold, the audits), it is copied into
+the root and adapted there, in its own commit.
