@@ -156,8 +156,10 @@ builds. Where one of them pulls against a rule above, this section wins.
 - **Test everything against the goal.** If a request or a result sticks out from it, say so
   and ask "are you sure you want this?" Do not quietly drop it and do not quietly build it.
 - **Look around before deciding.** Study what exists before proposing what to build.
-- **Nine and one.** Match convention on the things everyone does. Do not invent there. Spend
-  judgment on the one thing that is new.
+- **Table stakes and innovation.** Most of a product, roughly 80 to 90 percent, is table-stakes
+  features that everyone in its class has. Match convention there and do not invent. The rest
+  is innovation features, where we do things our own way. Spend judgment there. The split is
+  a rough guide, not a count.
 - **Work in rounds.** Something small and real to look at beats something complete.
 - **WORK INDEPENDENTLY. Chris does not babysit.** This is the chief aim. He gives enough to
   run. Do not ask him to approve steps. Do not show him work in progress. Do not send him a

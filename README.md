@@ -32,15 +32,15 @@ what carries over from v3.
 1. **Seed.** One paragraph from you.
 2. **Look around.** Competitors, every feature they have, how they each do the common things,
    and what customers say.
-3. **Map.** The nine things every product in this class does, the candidates for the one new
-   thing, and features against microsegments.
+3. **Map.** The table-stakes features every product in this class has, the candidates for
+   innovation features, and features against microsegments.
 4. **Conversation.** A back-and-forth over the map: who to serve, what to build now, what to
    hold for later.
 5. **Rounds.** Build, check against the bar, fix, check again, all without you. Then a preview
    link and a short report. Your notes start the next round.
 
 The bar a round has to clear before it reaches you: it runs, it works in a real browser, the
-common things feel familiar, it's fast, every action traces through to the data, it's safe,
+table-stakes features feel familiar, it's fast, every action traces through to the data, it's safe,
 it's clean, and it fits the goal.
 
 ## What comes next

@@ -58,14 +58,21 @@ or bring it back as a question.
 There are things we don't know we should be thinking about. The way to find them is to study
 what already exists. Nobody can write the right feature list from memory.
 
-### 4. Nine and one.
+### 4. Table stakes and innovation.
 
-Every new product does nine things everyone else already does, and one thing that's new. The
-nine have to feel familiar. They have to be easy to see and easy to use, and work the way
-people already expect. If all ten are strange, nobody gets past the front door.
+Every product is mostly made of things everyone in its class already does. Those are the
+**table-stakes features**. A smaller part is done our own way. Those are the **innovation
+features**.
 
-So the nine come from looking around, and the factory matches them without inventing. The one
-is where judgment goes.
+The split is roughly 80 to 90 percent table stakes and 10 to 20 percent innovation. It is a
+rough guide, not a count. A product can have any number of features.
+
+Table-stakes features have to feel familiar. They have to be easy to see and easy to use, and
+work the way people already expect. If everything is done differently, the friction is too high
+and people won't use it.
+
+So table-stakes features come from looking around, and the factory matches them without
+inventing. Innovation features are where judgment goes.
 
 ### 5. Talk it through, then build in rounds.
 

@@ -102,9 +102,9 @@ competitors is the checklist.
 For anything thin or missing, in this order:
 
 1. **Look it up.** Most gaps are answered by how everyone else already does it.
-2. **If it's one of the nine, decide and write it down.** The convention is the answer. It goes
+2. **If it's a table-stakes feature, decide and write it down.** The convention is the answer. It goes
    in the choices file and nobody is asked.
-3. **If it's part of the one, or it's Chris's call** (money, access, who the product is for),
+3. **If it's an innovation feature, or it's Chris's call** (money, access, who the product is for),
    hold it as a question for the next conversation or round report.
 
 What it never does is fill a thin spot with a confident guess and build on it.
@@ -117,7 +117,7 @@ the round report.
 ## Look around
 
 Nobody can write the right feature list from memory. So every product starts by studying what
-exists. This is where the nine come from.
+exists. This is where the table-stakes features come from.
 
 The research produces four things. Every finding keeps its source.
 
@@ -138,11 +138,13 @@ The research produces four things. Every finding keeps its source.
 The map is what Chris reacts to. It is the most important thing the factory makes, because the
 conversation happens over it. It has two jobs.
 
-**Job one: the nine.** The features every product in this class has, each with its convention.
+**Job one: the table-stakes features.** The ones every product in this class has, each with its
+convention. Expect these to be most of the product, roughly 80 to 90 percent.
 These are not up for invention. The factory will match them, and the map shows what it plans to
 match.
 
-**Job two: the one.** Candidates for the new thing. These come out of the complaints and the
+**Job two: the innovation features.** Candidates for what we do our own way, roughly 10 to 20
+percent of the product. There can be several. These come out of the complaints and the
 gaps: what a microsegment keeps asking for and nobody delivers. This is where Chris's judgment
 goes.
 
@@ -167,7 +169,7 @@ Not a single yes or no. A back-and-forth over the map.
 - Which microsegments this product serves first.
 - Which features matter to them, and so which to build now.
 - Which features go on the later list (the backlog), and why.
-- What the one is.
+- Which innovation features this product has.
 - Any spending or access the choices need.
 - The goal page, settled.
 
@@ -247,7 +249,7 @@ clear.
 |---|---|---|
 | **It runs** | Installs, type-checks, builds, migrates and boots | Code. The evidence chain, with four statuses and nothing inferred |
 | **It works** | Every feature in the round does what its definition says | Code. Journeys run in a real browser against the running app |
-| **It's familiar** | The nine work the way the research says everyone's do | Judged, against the convention records and screenshots |
+| **It's familiar** | The table-stakes features work the way the research says everyone's do | Judged, against the convention records and screenshots |
 | **It's fast** | Pages and API calls come in under a set budget | Code. *The budget numbers are not set yet* |
 | **It traces** | Every action goes from the screen through the handler to the data and back, with names and shapes that agree | Code first (shared types won't compile otherwise), then the traceability audit |
 | **It's safe** | Tenants can't see each other's data; auth and secrets are handled right | Code (tenant checks) plus the security audit |
@@ -310,8 +312,9 @@ Rules for the base:
 - It changes only between products, on purpose, with a version.
 - Nothing goes into it on a guess (see graduation below).
 
-The base is a large part of the nine. Sign-up, sign-in, billing, settings and the app shell are
-things every SaaS does, and a product gets them already matched to convention.
+The base covers the table-stakes features that every SaaS shares, whatever its class: sign-up,
+sign-in, billing, settings and the app shell. A product gets them already matched to
+convention.
 
 ### The product library — built per project
 
@@ -359,7 +362,8 @@ see what could be improved. The bad one: stop the work to grade each document. v
 first and drops the second.
 
 **The choices file.** Every decision the factory makes is written down when it is made. Nothing
-waits on it. This is what lets it decide the nine without asking, and still be accountable.
+waits on it. This is what lets it decide table-stakes features without asking, and still be
+accountable.
 
 ```
 id            C-014
